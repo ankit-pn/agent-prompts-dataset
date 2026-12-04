@@ -1,0 +1,183 @@
+{
+ "n": 1000,
+ "pool_total": 4200,
+ "pool_repos": 1034,
+ "categories": {
+  "coding-agent-instructions": 492,
+  "skill-workflow-prompt": 238,
+  "product-system-prompt": 72,
+  "domain-task-prompt": 68,
+  "role-persona-prompt": 62,
+  "framework-toolloop-prompt": 20,
+  "guardrails-policy": 19,
+  "eval-benchmark-prompt": 18,
+  "multi-agent-workflow": 11
+ },
+ "languages": {
+  "en": 943,
+  "zh": 22,
+  "pt": 11,
+  "fr": 5,
+  "es": 4,
+  "ko": 4,
+  "de": 3,
+  "ja": 2,
+  "ru": 1,
+  "id": 1,
+  "cs": 1,
+  "tr": 1,
+  "vi": 1,
+  "uk": 1
+ },
+ "opening_styles": {
+  "template": 117,
+  "other": 500,
+  "second_person": 200,
+  "imperative": 183
+ },
+ "file_types": {
+  "other .md/.txt": 380,
+  "agents.md": 229,
+  "skill.md": 131,
+  "claude.md": 98,
+  "copilot-instructions.md": 40,
+  ".cursorrules": 23,
+  "gemini.md": 22,
+  "system_prompt.md": 21,
+  ".windsurfrules": 16,
+  ".cursor/rules (.mdc)": 15,
+  "system-prompt.md": 14,
+  ".clinerules": 10,
+  "system_prompts.md": 1
+ },
+ "months": {
+  "2026-11": 206,
+  "2026-12": 794
+ },
+ "length": {
+  "mean_chars": 8957,
+  "median_chars": 4034,
+  "p90_chars": 18971,
+  "mean_est_tokens": 2238
+ },
+ "has_frontmatter_pct": 26.9,
+ "xml_tags_pct": 42.0,
+ "numbered_rules_mean": 4.8,
+ "bullet_rules_mean": 22.3,
+ "phrase_presence_pct": {
+  "second-person 'You are...'": 26.8,
+  "'You must'": 7.7,
+  "'Do not' / \"don't\"": 62.1,
+  "'Never'": 60.9,
+  "'IMPORTANT'": 10.9,
+  "tool/function mention": 72.8,
+  "plan/step language": 62.7,
+  "verify/test language": 74.4,
+  "output format spec": 70.3,
+  "examples section": 33.5,
+  "safety/refusal": 24.0,
+  "ask-user/clarify": 13.8,
+  "memory/context": 56.5,
+  "git/commit instructions": 52.5,
+  "code style rules": 38.9
+ },
+ "sections_pct": {
+  "rules": 25.6,
+  "workflow": 11.8,
+  "instructions": 10.0,
+  "context": 9.5,
+  "style": 8.6,
+  "output": 8.4,
+  "testing": 8.2,
+  "tools": 6.3,
+  "format": 6.2,
+  "guidelines": 6.0,
+  "memory": 6.0,
+  "verification": 3.7
+ },
+ "tools_mention_pct": 72.8,
+ "unique_repos": 603,
+ "top_repos": [
+  [
+   "asgeirtj/system_prompts_leaks",
+   40
+  ],
+  [
+   "geronco/commandvault-library",
+   40
+  ],
+  [
+   "Piebald-AI/claude-code-system-prompts",
+   40
+  ],
+  [
+   "dsj1984/mandrel",
+   38
+  ],
+  [
+   "AtlasScope/agent-kit",
+   37
+  ],
+  [
+   "vchandela/agents-library",
+   30
+  ],
+  [
+   "KevCode-Absurd/ai-building-blocks",
+   27
+  ],
+  [
+   "brignano/ai-tools",
+   22
+  ],
+  [
+   "vibevm/vibevm",
+   13
+  ],
+  [
+   "shihaanhussain/style-bible",
+   12
+  ],
+  [
+   "shironigun/Redline",
+   11
+  ],
+  [
+   "Omar-Elsaeed/PromptOS-Mega-Kit",
+   10
+  ],
+  [
+   "marckrenn/claude-code-changelog",
+   10
+  ],
+  [
+   "expo/exact",
+   9
+  ],
+  [
+   "dcc-mcp/dcc-mcp-zbrush",
+   8
+  ]
+ ],
+ "licenses": {
+  "NOASSERTION": 384,
+  "MIT": 372,
+  "Apache-2.0": 130,
+  "CC0-1.0": 42,
+  "AGPL-3.0": 28,
+  "GPL-3.0": 16,
+  "BSD-3-Clause": 7,
+  "MPL-2.0": 4,
+  "GPL-2.0": 3,
+  "CC-BY-4.0": 3,
+  "BSD-2-Clause": 2,
+  "EPL-2.0": 2,
+  "LGPL-3.0": 1,
+  "Unlicense": 1,
+  "AFL-3.0": 1,
+  "ISC": 1,
+  "EUPL-1.2": 1,
+  "MIT-0": 1,
+  "LGPL-2.1": 1
+ }
+}

@@ -1,0 +1,58 @@
+# Agent instructions
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
+
+## Release baseline and migrations
+
+- Use `main` as the released baseline. Work that has yet to reach `main` is
+  development in progress.
+- Preserve upgrade paths for existing data and behavior on `main`. Skip
+  migrations and compatibility code for intermediate formats or behavior that
+  existed only outside `main`.
+
+## Code readability and documentation
+
+- Use clear names and straightforward control flow. Simplify code that needs a
+  long explanation, then document the constraints that remain.
+- Add or update docstrings or JSDoc for new or changed APIs with non-obvious
+  contracts. Describe relevant preconditions, return values, side effects,
+  ownership, and failure behavior.
+- Add comments where the reason for the code is hard to infer. In particular,
+  explain ordering and concurrency guarantees, recovery and compatibility
+  constraints, workarounds, and protocol constants. Put each comment next to
+  the code it explains.
+- Review changed code for missing or stale documentation before finishing.
+  Prefer comments that explain why a decision matters over comments that
+  repeat the code.
+
+## Backend checks
+
+- After editing backend code or tests, run
+  `make lint-backend && make test-back-parallel` before finishing the task.
+- Fix failures and rerun the checks. Targeted tests do not replace these checks.
+- If a check cannot run, report the blocker and which checks remain unverified.
+
+## Git conventions
+
+```text
+<gitmoji>(scope) lowercase title
+
+Mandatory description explaining why.
+```
+
+- No space between the emoji and `(`; one space after `)`.
+- Use component scopes such as `backend`, `frontend`, `mobile`, `audio-extractor`,
+  `ci`, `docker`, `dev`, or `chart`. Join multiple scopes with `/`.
+- Sign commits (`-S`) and include a sign-off (`--signoff`).
+- Keep each commit focused on one concern, including its tests and documentation.
+
+## Changelog requests
+
+- Group entries into sections such as Added, Fixed, and Maintenance.
+- Write each entry as `<gitmoji>(scope) lowercase summary`, using the component
+  scopes and spacing from the git conventions above.
+- Summarize related commits into concise, user-facing entries rather than
+  reproducing the commit log. Preserve important upgrade notes separately.
+- When given a starting commit, cover changes after that commit through HEAD
+  unless another endpoint is specified, and state the range or release versions.
+- Provide the changelog in the response unless asked to update a file.

@@ -1,0 +1,251 @@
+# skill-context: klepsydra
+
+Repo-specific facts the techne skills read. Logic lives in the skills; only facts
+belong here.
+
+## repo
+
+- name: klepsydra
+- kind: desktop application (always-on-top usage gauge). Public.
+- default_branch: main
+- description: a thin always-on-top bar showing how much of the Claude Code
+  rate-limit windows has been used, fed by the `statusLine` hook rather than by
+  any API call, plus the fleet wall: a card per Claude Code session (fed by the
+  fleet hook), the token ledger (a local OTLP receiver), the Needs you and
+  Agents rooms,
+  wrap-up, split mode and a read-only phone wall
+- language: JavaScript (frontend, `src/`), Rust (shell, `src-tauri/`), Bash
+  (the two hooks and the build scripts)
+- toolchain: Tauri 2 + Cargo for the shell, Node's built-in test runner for the
+  gauge logic, shellcheck for the scripts. No bundler, no framework, no
+  `package.json` dependency beyond `@tauri-apps/cli`.
+- package_root: `src/` (frontend), `src-tauri/src/` (the Tauri shell),
+  `src-tauri/fleet/` (the fleet reader, a workspace crate free of Tauri),
+  `hooks/` (the fleet hook)
+- platform: Windows and Linux (X11). The win32 calls behind the drag handle
+  and the topmost re-assert compile only for Windows; the X11 button query
+  (`x11rb`) only for Linux. Windows development happens in WSL; `scripts/build-windows.sh` stages to native NTFS
+  because Cargo on a `\\wsl$` UNC path is slow and prone to link failures.
+  Jump to terminal (UI Automation) also compiles only for Windows, and WSL
+  has no WebKitGTK headers, so the app crate is checked with
+  `bash scripts/build-windows.sh --check`; the fleet crate tests anywhere.
+- runner: a small Makefile: `make test-fleet`, `make test-launch`,
+  `make test-delegate`, `make test-cap`, `make test-heavy-lock`, `make test-slice` and `make shellcheck` take a slot of the fleet's
+  heavy pool themselves (run them bare; any other heavy command: `fleet heavy <command>`),
+  `make install-fleet`. No
+  `logs/dev-<ts>-*.log` archive convention, so the audit's log-reconciliation phase is N/A.
+- data flow: Claude Code pipes a JSON blob to the `statusLine` command on every
+  render; `statusline/klepsydra-statusline.sh` prints the compact readout and
+  publishes the figures to a small JSON file that the overlay polls. There is no
+  second background process for the readings and no credential anywhere in the
+  repository; the one process the overlay keeps running is the Jump helper (#717).
+
+## design
+
+- **Character art overwhelms its card.** A portrait on a wall card (Heph's hero, the cast) shows the whole figure and overflows the card past its top and side edges at every size, short and tall, including two-column widths. Never crop it to fit inside the frame: AJ, 12-04, would rather Heph overwhelm the card than look trapped or pinned in it like a prisoner.
+- **The orchestrator always moves.** Whichever face and voice the orchestrator wears, its card is animated, so the user always knows who is orchestrating. Other cards are animated only when measured cost leaves the fleet's workflows unaffected (#734): performance comes before motion.
+
+## audit
+
+### Phase 1: Setup
+
+- `npm install` (only `@tauri-apps/cli`; the app itself has no JS dependencies)
+
+### Phase 2: Fix (one-way door)
+
+- `cargo fmt` in `src-tauri/`
+
+### Phase 3: Lint
+
+- `make shellcheck` (CI's files and `-x`; it takes the heavy lock)
+- `npm run lint`: Biome with only `noConsole` on (warn and error allowed);
+  the pages log through `src/log.js`. `src/vendor/` is not linted.
+- `uvx ruff check`: the Python scripts, with ruff's `G` and `LOG` families
+  (`pyproject.toml`).
+- `cd src-tauri && cargo fmt --all --check`
+- `cd src-tauri && cargo clippy --workspace --all-targets -- -D warnings`
+  (in WSL: `-p klepsydra-fleet`, and `bash scripts/build-windows.sh --check`)
+
+### Phase 4: Test
+
+Every change runs the whole Phase 3 and Phase 4 list, not only the suites its
+files belong to: the JS guards scan hooks and scripts too.
+
+
+- `node --test src/*.test.js`: ramp, countdown, reading age, reconciliation
+  (newest reading wins), multi-account rows, the rows' words and ring that
+  the gauge and the phone wall share
+- `bash statusline/test_statusline.sh`: the hook is the only path that publishes
+  usage, so the cases cover what would otherwise fail silently: account
+  identity, two accounts not overwriting each other, two sessions of one account
+  keeping separate files (a shared file let an idle terminal overwrite an active
+  one with a stale reading), a re-render publishing nothing (it would file
+  the last reading under whichever login is current), gateway spend limit,
+  malformed stdin, and an unwritable destination. `statusline/fixtures/*.json` supply the input blobs;
+  the multi-account and unwritable cases are built in the script itself.
+- `bash hooks/test_fleet.sh`: the fleet hook's states, where, identity,
+  pruning (every refusal first) and the README settings block.
+- `bash scripts/test_measure_memory.sh`: the release memory rule.
+- `make test-fleet` (it takes the heavy lock; `make test-fleet FLEET_SHARD=<area>` runs one shard, as CI does on a pull request, and a `FLEET_SHARD` exported in the shell is ignored): the fleet engine against fake Claude Code panes
+  on a private tmux socket (limits, reset parsing, typed lines, launch
+  delivery, doctor, install). The shards a change reaches:
+  `git diff --name-only main... | bash scripts/split-fleet-suite.sh --select`.
+- `python3 -I scripts/test_split_fleet_suite.py`: the suite's split into shards
+  (deterministic, every check in one shard, drift stops the split, path selection).
+- `python3 -I fleet/test_ci_watch.py`: the CI watch against a fake GitHub.
+- `python3 -I fleet/test_prune_shots.py`: the briefing's screenshot prune against a fake gh.
+- `bash fleet/test_sync_mirror.sh`: the briefing sync's Drive mirror refusals (no tmux, no lock).
+- `python3 -I scripts/perf/test_fixture.py`: the perf harness's demo fleet
+  writes only files it owns and no future times.
+- `make test-engine` (no tmux, no lock): the agy and Copilot hook adapters in `hooks/klepsydra-engine.sh`; CI does not run it.
+- `bash hooks/test_browser.sh`: the SessionEnd hook that closes the Playwright MCP browsers a session left open (#379).
+- `bash hooks/test_wrapup.sh`: the wrap-up Stop hook (silent unless a live
+  request is unasked, never blocks a stop, fails open) and its reporter.
+- `make test-launch` (takes the heavy lock itself: run it bare): the tmux launcher against a private tmux server
+- `make test-delegate` (takes the heavy lock itself: run it bare): `fleet delegate` and the engine adapters against stub agy and Copilot and a private tmux server; `fleet/attack_live.sh` is the live attack test against the real engines (run by hand when a lock changes)
+  and a stub `wt.exe` (one tab per fleet, a failed launch starts nothing).
+- `make test-headless` (no tmux server, no lock): `fleet headless` against stub claude, ant and systemd-run (budget and login refusals, the record, the scope, the resume loop and stall, the reaper, doctor's heavy-lock holder) and the subscription-only rule for interactive launches (#260)
+- `make test-cap` (takes the heavy lock itself): the worker cap (#693) on every start path against fake panes and a private tmux server; `bash fleet/test_cap.sh --mutate` checks each guard.
+- `make test-heavy-lock` (takes the heavy lock itself): a stopped suite keeps no lock, and fleet/heavy.sh's waits, refusals and limits.
+- `make test-slice` (takes the heavy lock itself): the memory slices' sizes and OOM ranks, then a live OOM in a private capped slice (skips with no systemd user manager).
+- `bash scripts/test_build_windows.sh`: the Windows build's stage-name check.
+- `cd src-tauri && cargo test -p klepsydra-fleet`: the fleet reader, the OTLP
+  receiver and the phone wall server (each spawned on a free loopback port)
+  with the usage readings it serves,
+  the ledger, and `ledger-verify` on its recorded transcript fixture.
+- `uv run -q --no-project --with playwright python -I scripts/test_phone_browser.py`:
+  the phone wall served by the real server (the fleet crate's `phone`
+  example) at 390x844: one column, needs-you first, sticky tally, no
+  horizontal scroll, 44 px targets, no desktop action, the Remote Control
+  link, a second snapshot over `/events`, the service worker and manifest,
+  a wrap-up request and the empty state shown without their buttons,
+  `/wall.html` sent to `/`, a stream refused at the cap opened again, and
+  the usage-limit gauges from demo readings (one per account and window in
+  the strip's words, scrolling away under a sticky bar they leave one tally
+  high, a new reading over `/events`, a stale one, none, AA contrast in
+  light and dark, a screenshot of each); a card's Full text shown only where
+  text is cut, unfolding it in place and reaching no session, at 390 and at
+  700 px with touch; and the character theme saved in the server's
+  prefs.json worn and followed live, an unknown one as Kourai, an open
+  portrait following it; and Today from a sample day.json, reached by its
+  tab, its rivers named, its controls 44 px, no Answer.
+  Needs cargo and Playwright's Chromium; local only.
+- `uv run -q --no-project --with playwright python -I scripts/test_wall_browser.py`:
+  the wall in a real browser: 16 demo cards at 1920x1000 and 8 at 945x1000
+  fit in Auto (compact, no scrollbar, ring key in view); 4 comfortable cards
+  fit 945x1000 and 958x1000 and 8 fit 1920x1000, the demo and every card
+  full (all asking a long MCP tool, or all in a long error, twelve other
+  repos each), forced and in Auto, an MCP ask cut in the middle so the
+  tool's own name shows, each figure breaking the card's
+  top edge clear of the bar and the row above, Open terminal 24 to 28 px; Auto re-checks when
+  a card grows, never leaves a comfortable wall scrolling (a pixel at a time
+  through the boundary, and where the comfortable bar is taller), and a
+  compact note covers no text; the empty state (no sessions, or only ended
+  ones) fits both sizes, a long launch folder fits 420 px, and its buttons
+  send only launch_session and clear_session, each into its own note; each character theme
+  (Kourai, Professions, DiceBear) worn from the saved choice and switched
+  live from the tray or the picker (names, faces and epithets change; cards,
+  order, accents and focus do not; an unknown theme is Kourai), its keeper and
+  every card's portrait loading, and its comfortable wall still fitting; one
+  switch through all three with the Ledger docked and a portrait open
+  repaints cards, portrait, Ledger and keeper with no Ledger read, the picker
+  saves once where it rests, and the picker
+  never makes the bar taller. Takes a few minutes. Needs
+  Playwright's Chromium, or a Chrome at `$KLEPSYDRA_CHROME`; local only, not
+  in CI.
+- `uv run -q --no-project --with playwright python -I scripts/test_rooms_browser.py`:
+  Needs you and Agents (#386) in layouts B, D and E at 1920 and 390, fed as
+  the app feeds them: one count everywhere, the blocked rows first, Answer's
+  jump, E / U writing and restoring the file's exact lines, the keys that must
+  do nothing (Ctrl+C, a held E, Enter after E, behind a dialog), the block
+  toast and Amber Door's auto-open, and the file's text staying text.
+  `--shots DIR` saves a screenshot per layout and width; `--needs FILE` shows
+  that file's shape with every word swapped. Local only.
+
+### do_not_run (interactive / long-running / platform-bound)
+
+- `scripts/cut-portraits.py`: recuts the committed kourai portraits; needs
+  kourai-khryseai and Pillow through `uv`.
+- `scripts/render-themes.sh`: re-renders the committed Professions and
+  DiceBear faces from the npm packages that
+  `scripts/render-themes/package-lock.json` pins (network), through
+  Playwright's Chromium and Pillow; run it when a theme's cast changes, not
+  as a test.
+- `scripts/measure-memory.sh run`: takes 8 hours.
+- `scripts/readme-shots.py`: rewrites the README's screenshots in `assets/`;
+  run it when what a screenshot shows changes, not as a test.
+- `scripts/build-windows.sh`: rsyncs to `C:\Users\<user>\klepsydra-build` and
+  drives `powershell.exe`; produces an NSIS installer and takes minutes.
+  `KLEPSYDRA_STAGE=klepsydra-build-<name>` stages a branch in its own folder.
+- `scripts/build-linux.sh`: full release build plus a `.deb`; takes minutes.
+- `scripts/visual-check.sh`: spawns headless `chrome.exe` against a local
+  server and writes screenshots to the Windows temp directory.
+- `npm run tauri dev`: opens the overlay window and does not return.
+
+## ci_audit
+
+- workflows: `.github/workflows/ci.yml` (the jobs below), and
+  `.github/workflows/dependabot-auto-merge.yml`.
+- `Hooks, lints and the other suites` runs on `ubuntu-latest` with Node 24: unit
+  tests, both hooks' tests, the release memory check's tests, shellcheck,
+  Biome and ruff (the logging lints, as annotations), and the
+  install-directory guard. On a pull request, `Pick fleet shards` asks
+  `scripts/split-fleet-suite.sh --select` which shards of `fleet/test_fleet.sh`
+  the change reaches (every shard unless the change is app code that no
+  fleet script names), and `Fleet shard (<area>)` runs each as its own job
+  (one that is not needed passes at once, so none sits pending); on main,
+  nightly and by hand every shard runs, and `Fleet engine tests` runs the
+  whole suite in one job as well. The `ci:full` label runs every shard
+  (re-run the jobs after adding it). `Gauge logic + statusLine hook` needs
+  all of them and passes only when each did; it is the name branch
+  protection requires.
+- `Rust (fmt + clippy, <os>)` is a matrix over `windows-latest` and
+  `ubuntu-latest`, for the reason in `## repo`; the Linux leg installs the
+  WebKitGTK and tray headers first. Clippy is `-D warnings`, so a warning is a
+  failure.
+- required checks on `main`: `Gauge logic + statusLine hook` and both matrix
+  legs of the Rust job.
+- The install-directory guard greps the shell, JS and Rust sources for a path
+  under `AppData\Local\Klepsydra` and fails if one appears; prose may name it. Readings belong in the app
+  data dir and harness output in temp; the install directory is writable only by
+  accident of the installer's mode, and a per-machine build would put it under
+  Program Files where the write fails at runtime rather than in CI.
+- `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24` is set repo-wide in `env:`.
+
+## slop_ground_truth
+
+- The comments in `.github/workflows/ci.yml` beside the Windows runner choice
+  and the install-directory guard record *why* each constraint exists, not what
+  the step does. They are the reason the constraint survives a refactor.
+- The header comment in `scripts/build-windows.sh` explains the NTFS staging
+  copy and the explicit PATH rebuild. Both encode a failure that already
+  happened; neither is restating the code.
+- `statusline/fixtures/*.json` are regression fixtures, each standing for a
+  real input shape the hook must survive. Adding a shape means adding a fixture.
+- `src-tauri/fleet/tests/fixtures/transcripts/` holds transcript lines cut down to ids, times,
+  model and usage (session and message ids replaced by placeholders; two lines of
+  session 3 retimed to straddle New York's midnight) with matching ledger days.
+- `src-tauri/fleet/tests/fixtures/otel/{delta,cumulative}/*.json` are OTLP/HTTP
+  JSON exports recorded from live `claude -p` sessions (Claude Code 2.1.301),
+  with `user.email`, `user.account_uuid`, `user.account_id`, `user.id` and
+  `organization.id` replaced by fixed placeholders. Re-record rather than
+  hand-edit when Claude Code's export shape changes.
+
+## scan_scope
+
+- include: `src/`, `src-tauri/src/`, `src-tauri/fleet/src/`, `hooks/`,
+  `statusline/`, `scripts/`
+- exclude: `node_modules/`, `src-tauri/target/`, `src-tauri/icons/`, `assets/`,
+  `src/fleet/faces/` (kourai portraits cut by `scripts/cut-portraits.py`)
+- `src/dev-fixture.json` and `src/dev-fleet.json` are harness input for
+  `visual-check.sh`, excluded from both builds on purpose. `src/dev-fleet.json`
+  is generated by that script and gitignored. The wall's `?demo` sample,
+  `scripts/fixtures/fleet-demo.json`, sits outside `src/` so no build bundles
+  it; serve the repo root and open `/src/wall.html?demo`.
+
+## docs_site
+
+- none. Documentation is `README.md`, `ROADMAP.md` and `IMPL.md` at the root,
+  plus `docs/` (`engines.md`, `headless.md`, `fleet.md`, `ci-watch.md`,
+  `characters/`, `perf/`, `superpowers/`). There is no Zensical site, no
+  `zensical.toml` and no Pages deploy, so the docs-site dimension of any audit is N/A here.

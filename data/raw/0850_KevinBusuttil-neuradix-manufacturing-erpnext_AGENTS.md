@@ -1,0 +1,42 @@
+# Working in the ERPNext companion
+
+Read README.md, docs/status.md, docs/implementation-plan.md and docs/api-contract.md first.
+
+## Binding product direction (approved 29 November 2026)
+
+The [approved connector direction](docs/implementation-plan.md#approved-connector-direction)
+is normative for this public repository. Follow it unless Kevin explicitly overrides the
+affected decision. A general request to continue, fix or extend the project does not change
+that direction. Record an explicit override with its date, scope and reason in the affected
+decision/plan documents and coordinate any shared-contract change with Manufacturing.
+
+- Neuradix Manufacturing is an independent product. This app is the ERP-side portion of its
+  ERPNext connector; shared Rust interfaces, normalized models and the ERPNext client/adapter
+  remain in Manufacturing. Do not move factory workflows into Frappe or make ERPNext's model
+  the universal contract for future ERPs.
+- Complete the first ERPNext workflow before implementing further customer-led ERP connectors.
+  Declare optional capabilities honestly and keep unsupported operations unavailable.
+- There is one ERP stock/accounting authority for each stock pool. Multiple connectors must
+  not post the same physical movement to competing authoritative ledgers.
+- Manufacturing's bounded **MF-02C** connector/read-boundary increment comes before EN-02/03.
+  Change companion code only for a demonstrated compatibility need, with explicit versioning and
+  coordinated tests.
+- **Target ERPNext v16 only** (Kevin's explicit override, 29 November 2026; see the
+  [plan](docs/implementation-plan.md#override-erpnext-v16-is-the-only-target-29-november-2026)):
+  Frappe v16.61.0 / ERPNext v16.61.0, wire contract `0.3.0-draft`. Do not reintroduce v15.
+- EN-02 remains this repository's next executable increment after the neutral business-intent
+  contract is agreed; coordinate outcome handling with MF-02 increment 6. A documentation
+  decision or test adapter does not implement or certify another ERP connector.
+
+## Working rules
+
+- Preserve user changes and use a reviewable task branch.
+- Keep ERP-specific transactional Python here; Flutter/Rust live in Manufacturing.
+- ERPNext remains stock/accounting authority. Use validated document methods, not direct ledger SQL.
+- No machinery/robot control, PLC credentials or independent maintenance recurrence engine here.
+- Before business APIs, enforce server-side role/company/site scope and test negative access.
+- Do not implement posting before durable command identity and outcome recovery.
+- Preserve client ISNACK separately; do not copy customer settings, data or private commercial plans here.
+- Keep docs/status.md and versioned contracts honest; list unexecuted integration checks explicitly.
+- Run affected fast and disposable Bench checks from docs/development.md.
+- Do not infer equipment readiness from ERP maintenance completion.

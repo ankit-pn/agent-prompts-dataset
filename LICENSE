@@ -1,0 +1,19 @@
+Attribution for compiled materials
+====================================
+
+The 1,000 prompt files under data/raw/ are publicly visible content from GitHub
+repositories, mined on 2026-12-04. Each file belongs to its original author(s) and is
+subject to the license of its source repository (see data/prompts.jsonl for per-file
+source URLs and license identifiers, and SOURCES.md for the top contributing repos).
+They are included here for research and documentation purposes, with attribution.
+
+The compilation itself — metadata (data/prompts.jsonl), category indexes, analysis,
+charts, documentation and the mining pipeline (miner/) — is licensed:
+
+Creative Commons Attribution 4.0 International (CC-BY-4.0) for the compilation.
+
+You are free to share and adapt the compilation metadata/analysis for any purpose,
+provided you give appropriate credit, link the license, and indicate changes.
+
+If you are the author of any included prompt and want it removed from this
+compilation, open a GitHub issue and it will be removed promptly.

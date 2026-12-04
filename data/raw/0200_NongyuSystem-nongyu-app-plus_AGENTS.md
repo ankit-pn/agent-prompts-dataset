@@ -1,0 +1,88 @@
+# AGENTS.md — nongyu-app-plus
+
+本文件给在本仓库工作的 AI Agent 提供约定。**只写事实与规则，不写教程。**
+
+## 项目概况
+
+- **这是什么**：农屿 App 翻新版的 Android 原生客户端，Kotlin + Jetpack Compose。
+- **技能套件**：本仓库使用 mattpocock-skills 工程技能套件，配置见 `docs/agents/`。
+
+## UI 实施纪律（强制，2026-11-27 维护者定）
+
+**写 UI 必须一步一步做，每步做完装机给维护者看过、确认后，才能做下一步。**
+
+具体约束：
+
+1. **一次只做一个可视步**：一节动画、一个手势、一颗果实、一个页面。不把多步攒在一次提交里。
+2. **每步必须装机可见**：`assembleDebug` → 装到蓝叠 → 维护者亲眼看。**编译通过、单测绿、assemblesRelease 成功都不算完成**。
+3. **未经确认不得继续**：上一步没被维护者认可，绝不写下一步的代码。
+4. **视觉由维护者判断**：形状、位置、动效、手感一律以装机观感为准，不以「规格这么写的」为由辩护。
+5. 每一步的提交信息要写明这是「第 N 步」，便于回退到任意一步。
+
+> 背景：规格 #111 的个人主页曾一次性实现 8 张票（数据层 + 全部 UI），
+> 编译测试全绿但装机后视觉完全不对，即删掉重做。数据层与纯函数逻辑可先行，
+> **UI 不行**——UI 的正确性只有装机才看得见。
+
+## 构建与验证
+
+```bash
+./gradlew :app:assembleRelease        # 发布包（R8 + 资源收缩 + 不 debuggable）
+# 产物：app/build/outputs/apk/release/app-release.apk
+```
+
+调试时仍可用 `./gradlew :app:assembleDebug`（不收缩、断点/堆栈可读），但**对外发布的产物必须是 release 包**。
+
+Windows 下用 `gradlew.bat`。详细版本约束与踩坑见 `README.md`（尤其 Compose BOM 版本锁定的原因）。
+
+### 打包发布流程（强制）
+
+**每次打包都必须同时做三件事，缺一不可**：
+
+1. **递增版本号**：`app/build.gradle.kts` 的 `versionCode` 与 `versionName` 都要更新（`versionCode` 必须严格递增才能覆盖安装）。
+2. **提交到 GitHub**：按全局 AGENTS.md 的提交规范 `git add .` + `git commit`，然后推送。
+   - 本机 `git push` 可能被重置（`Recv failure: Connection was reset`）。此时用 `gh api` 走 GitHub Git Data API：
+     建 blob → create tree（`base_tree` = 远端 HEAD 的 tree sha）→ create commit（`parents` = 远端 HEAD）→ PATCH `git/refs/heads/master`。
+     文件用 `content=base64` + `encoding=base64`，必须经 `--input JSON 文件` 提交（`-f` 会把内容当字面量）。
+   - 可复现命令见 `docs/research/build-0.0.1test.md`。
+3. **建 GitHub Release 并上传 APK**：`gh release create v<versionName> app/build/outputs/apk/release/app-release.apk --target master`，tag 用 `v<versionName>`。
+
+版本号、Release tag、APK 三者必须一一对应。
+
+**切 release 后必须实装验证不崩**：R8 的风险不是「构建失败」（那会立刻报错），而是「构建成功但运行时某个入口崩」——只有装到设备上才发现。发版前至少手工过一遍：四个 Tab 切换、AI 球（长按/点按/返回）、输入框展开收起、返键退出。`proguard-rules.pro` 里已写明「将来引入反射 / 序列化 / JNI / XML 自定义 View 时必须回来补 keep」。
+
+## Kotlin 代码规则
+
+- **KDoc / 块注释里不得出现 `/*`。** Kotlin 的块注释**支持嵌套**（Java 不支持），
+  KDoc 里写路径通配（`/school/*`、`src/**/*.kt`）或任何含 `/*` 的文本，
+  都会新开一层注释并报 `Syntax error: Unclosed comment`，
+  且**报错行号指向文件末尾**，与真正的元凶相隔很远。
+  写法：改写成 `/school/` 或改用 `//` 行注释。
+
+## 网络层
+
+规格与实施记录在 `docs/specs/`（`网络层.md` 是唯一真源）。改网络层前先读它。
+纯逻辑层（`net/core`）**不得 import `android.*`** —— 否则纯 JVM 单测无法覆盖决策逻辑，
+详见 `docs/specs/网络层-N2-N5-实施记录.md` §3.1。
+
+## 包结构（硬约束）
+
+顶层包必须是一个**单数、具名的能力域**（`login` / `timetable` / `skin` / `net` / `shell` / `design` / `icon`），
+**没有 `ui/` 中间包**（ADR-0008）。包内按 `model / logic / data / ui` 分层，
+依赖方向固定 `model ← logic ← data ← ui`，且 `design ← ui`。
+
+`*/model/`、`*/logic/` **禁止** import `android.*` 与 `androidx.compose.*`（否则无法纯 JVM 测）。
+改包结构前先读 `docs/specs/界面层.md`；新增顶层包要先写 ADR。
+
+## Agent skills
+
+### Issue tracker
+
+Issues live as GitHub issues in `NongyuSystem/nongyu-app-plus`, driven by the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five canonical triage roles use their default strings, unchanged (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+single-context. See `docs/agents/domain.md`.
